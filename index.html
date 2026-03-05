@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ABC Logistics Inventory Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background-color: pink;
+            font-family: "Gelion", Arial, sans-serif;
+            font-size: 12px;
+            margin: 0;
+            padding: 0;
+        }
+
+        nav {
+            background-color: #ffffff;
+            padding: 10px;
+            border-bottom: 2px solid #ccc;
+        }
+
+        nav a {
+            margin-right: 15px;
+            text-decoration: none;
+            color: black;
+            font-weight: bold;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        table {
+            width: 50%;
+            border-collapse: collapse;
+            background-color: teal;
+            color: white;
+        }
+
+        table, th, td {
+            border: 1px solid white;
+        }
+
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+
+        input {
+            margin: 5px;
+            padding: 5px;
+            font-size: 12px;
+        }
+
+        button {
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        #chartContainer {
+            width: 60%;
+            margin-top: 30px;
+        }
+
+        #clearBtn {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="about.html">Developer Profile</a>
+    </nav>
+
+    <div class="container">
+        <h2>Inventory Dashboard</h2>
+
+        <div>
+            <input type="text" id="itemName" placeholder="Item Name">
+            <input type="number" id="itemQty" placeholder="Quantity">
+            <button onclick="addItem()">Add Item</button>
+        </div>
+
+        <h3>Current Inventory</h3>
+        <table id="inventoryTable">
+            <tr>
+                <th>Item</th>
+                <th>Quantity</th>
+            </tr>
+        </table>
+
+        <button id="clearBtn" onclick="clearAllItems()">Clear All Items</button>
+
+        <div id="chartContainer">
+            <canvas id="inventoryChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const defaultItems = [
+            { name: "AC Motors", qty: 300000 },
+            { name: "Books", qty: 20000 },
+            { name: "Diet Coke", qty: 2344 },
+            { name: "Lamps", qty: 157 },
+            { name: "Poles", qty: 4000 },
+            { name: "Rugs", qty: 10000 },
+            { name: "Headphones", qty: 500 },
+            { name: "Pomade", qty: 38 }
+        ];
+
+        let chart;
+
+        function loadItems() {
+            let items = JSON.parse(localStorage.getItem("inventory"));
+
+            if (!items) {
+                items = defaultItems;
+                localStorage.setItem("inventory", JSON.stringify(items));
+            }
+
+            const table = document.getElementById("inventoryTable");
+
+            items.forEach(item => {
+                const row = table.insertRow();
+                row.insertCell(0).innerText = item.name;
+                row.insertCell(1).innerText = item.qty;
+            });
+
+            updateChart(items);
+        }
+
+        function addItem() {
+            const name = document.getElementById("itemName").value.trim();
+            const qtyValue = document.getElementById("itemQty").value.trim();
+            const qty = Number(qtyValue);
+
+            let items = JSON.parse(localStorage.getItem("inventory"));
+
+            if (!name) {
+                alert("Item name cannot be empty.");
+                return;
+            }
+
+            if (items.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+                alert("This item already exists in the inventory.");
+                return;
+            }
+
+            if (isNaN(qty)) {
+                alert("Quantity must be a valid number.");
+                return;
+            }
+
+            if (qty < 0) {
+                alert("Quantity cannot be negative.");
+                return;
+            }
+
+            const table = document.getElementById("inventoryTable");
+            const row = table.insertRow();
+            row.insertCell(0).innerText = name;
+            row.insertCell(1).innerText = qty;
+
+            items.push({ name, qty });
+            localStorage.setItem("inventory", JSON.stringify(items));
+
+            updateChart(items);
+
+            document.getElementById("itemName").value = "";
+            document.getElementById("itemQty").value = "";
+        }
+
+        function updateChart(items) {
+            const labels = items.map(i => i.name);
+            const quantities = items.map(i => i.qty);
+
+            const barColors = items.map(i =>
+                i.qty < 10 ? "rgba(255, 0, 0, 0.8)" : "rgba(255, 105, 180, 0.8)"
+            );
+
+            const ctx = document.getElementById("inventoryChart").getContext("2d");
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Item Quantities",
+                        data: quantities,
+                        backgroundColor: barColors,
+                        borderColor: "white",
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            type: "logarithmic",
+                            beginAtZero: false,
+                            min: 1,
+                            ticks: {
+                                callback: value => value.toLocaleString(),
+                                color: "#000"
+                            },
+                            grid: { color: "rgba(0,0,0,0.1)" }
+                        }
+                    }
+                }
+            });
+        }
+
+        function clearAllItems() {
+            const confirmClear = confirm("Are you sure you want to clear ALL inventory items?");
+            if (!confirmClear) return;
+
+            localStorage.removeItem("inventory");
+
+            const table = document.getElementById("inventoryTable");
+            while (table.rows.length > 1) {
+                table.deleteRow(1);
+            }
+
+            updateChart([]);
+        }
+
+        loadItems();
+    </script>
+
+</body>
+</html>
